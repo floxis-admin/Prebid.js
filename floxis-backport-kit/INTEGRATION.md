@@ -94,7 +94,9 @@ Prebid.js core and forwarded automatically.
 The Floxis adapter is **iframe-first**: an iframe cookie sync chains multiple demand-partner matches
 in a single call, so it materially out-matches a single image pixel — and match rate is revenue.
 Prebid core ships with iframe syncs **off** unless the publisher enables them, so the standard
-Floxis integration turns them **on** for Floxis. Add this to your Prebid configuration:
+Floxis integration turns them **on** for Floxis. Add the `iframe` entry inside the
+`userSync.filterSettings` you already pass to `pbjs.setConfig`; a separate
+`pbjs.setConfig({ userSync })` call resets your other sync settings. On a page with no `userSync` yet:
 
 ```javascript
 pbjs.setConfig({
@@ -107,14 +109,23 @@ pbjs.setConfig({
 ```
 
 - Scoped to `bidders: ['floxis']` — it does **not** change sync behavior for your other SSPs.
-- **Already using `filterSettings.all`?** You're done — iframe is already enabled for every bidder.
-  Do **not** add the block above: Prebid core treats `filterSettings.all` and `filterSettings.iframe`
-  as mutually exclusive, and mixing them disables **all** syncs.
+- **Already have a `filterSettings.iframe` entry?** Allow `floxis` in it instead: add it to its
+  include list, or take it off its exclude list (when `floxis` is the only bidder excluded, use
+  `bidders: '*'` with `filter: 'include'`). A second `iframe` entry replaces the first and stops your
+  other bidders' iframe syncs.
+- **Already using `filterSettings.all`?** Do **not** add an `iframe` entry: Prebid core treats
+  `filterSettings.all` and `filterSettings.iframe` as mutually exclusive, and mixing them stops every
+  bidder's iframe syncs. `all` already governs iframe syncs, so allow `floxis` there: add it to its
+  include list, or take it off its exclude list (when `floxis` is the only bidder excluded, use
+  `bidders: '*'` with `filter: 'include'`). An `all` of `bidders: '*'` with `filter: 'include'` needs
+  nothing.
 
-**Turning it off (opt-out).** To disable Floxis iframe sync, set `filter: 'exclude'` (or drop
-`floxis` from the iframe `bidders` list) — Floxis then falls back to an image-pixel sync. To disable
-Floxis syncs entirely, exclude `floxis` from both `iframe` and `image`; `userSync.syncEnabled: false`
-disables syncs for all bidders.
+**Turning it off (opt-out).** Remove the `iframe` entry you added, or take `floxis` off an include
+list that also names other bidders, and Floxis falls back to an image-pixel sync. Do not switch the
+entry to `filter: 'exclude'`: an exclude list allows iframe syncs for every bidder it does not name,
+so it turns them on for your other SSPs. To disable Floxis syncs entirely, also keep `floxis` out of
+image syncs with `image: { bidders: ['floxis'], filter: 'exclude' }`, or keep it out of
+`filterSettings.all` if you use that; `userSync.syncEnabled: false` disables syncs for all bidders.
 
 ## 5. Enable first-party fallback id (recommended)
 
